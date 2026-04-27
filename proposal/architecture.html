@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meridian Components — Current-State Architecture</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f8fafc;
+    color: #0f172a;
+    padding: 40px;
+    line-height: 1.5;
+  }
+
+  .page-header {
+    max-width: 1100px;
+    margin: 0 auto 40px;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 24px;
+  }
+
+  .page-header h1 { font-size: 28px; font-weight: 700; color: #0f172a; }
+  .page-header p  { color: #64748b; margin-top: 6px; font-size: 15px; }
+  .page-header .meta { color: #94a3b8; font-size: 13px; margin-top: 4px; }
+
+  .content { max-width: 1100px; margin: 0 auto; }
+
+  /* ── Section titles ── */
+  .section { margin-bottom: 40px; }
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #3b82f6;
+    margin-bottom: 16px;
+  }
+
+  /* ── System diagram ── */
+  .diagram {
+    background: #0f172a;
+    border-radius: 12px;
+    padding: 40px 32px;
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    overflow-x: auto;
+    margin-bottom: 40px;
+  }
+
+  .layer {
+    flex: 1;
+    min-width: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .layer-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #475569;
+    margin-bottom: 6px;
+    padding: 0 4px;
+  }
+
+  .box {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #e2e8f0;
+  }
+
+  .box strong { display: block; color: #f1f5f9; font-size: 13px; margin-bottom: 2px; }
+  .box span   { color: #64748b; font-size: 11px; }
+
+  .box.highlight {
+    border-color: rgba(59,130,246,0.4);
+    background: rgba(59,130,246,0.1);
+  }
+  .box.highlight strong { color: #93c5fd; }
+
+  .arrow-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 0 16px;
+    gap: 4px;
+    min-width: 60px;
+  }
+
+  .arrow-line {
+    width: 40px;
+    height: 2px;
+    background: #334155;
+    position: relative;
+  }
+  .arrow-line::after {
+    content: '▶';
+    position: absolute;
+    right: -8px;
+    top: -7px;
+    color: #475569;
+    font-size: 10px;
+  }
+  .arrow-label { font-size: 10px; color: #475569; text-align: center; margin-top: 4px; }
+
+  /* ── Grid cards ── */
+  .grid { display: grid; gap: 16px; }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  .card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 20px;
+  }
+
+  .card h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card h3 .icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+  }
+
+  .icon-blue   { background: #dbeafe; color: #1d4ed8; }
+  .icon-green  { background: #dcfce7; color: #15803d; }
+  .icon-purple { background: #ede9fe; color: #7c3aed; }
+  .icon-amber  { background: #fef3c7; color: #b45309; }
+  .icon-slate  { background: #f1f5f9; color: #475569; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  thead th {
+    text-align: left;
+    padding: 8px 10px;
+    background: #f8fafc;
+    color: #64748b;
+    font-weight: 600;
+    font-size: 12px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  tbody td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+    vertical-align: top;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #f8fafc; }
+
+  code {
+    font-family: 'Cascadia Code', 'Fira Code', 'Courier New', monospace;
+    font-size: 12px;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-get    { background: #dbeafe; color: #1e40af; }
+  .badge-post   { background: #dcfce7; color: #166534; }
+  .badge-patch  { background: #fef3c7; color: #92400e; }
+  .badge-delete { background: #fee2e2; color: #991b1b; }
+
+  .debt-item {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 13px;
+  }
+  .debt-item:last-child { border-bottom: none; }
+
+  .debt-sev {
+    min-width: 64px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .sev-high   { background: #fee2e2; color: #991b1b; }
+  .sev-medium { background: #fef3c7; color: #92400e; }
+  .sev-low    { background: #f1f5f9; color: #475569; }
+
+  .debt-desc  { color: #334155; flex: 1; }
+  .debt-fixed { color: #15803d; font-size: 11px; font-weight: 600; margin-top: 2px; }
+
+  @media (max-width: 800px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .diagram { flex-direction: column; }
+    .arrow-col { transform: rotate(90deg); }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Meridian Components — Current-State Architecture</h1>
+  <p>Inventory Management Dashboard · Architecture Review</p>
+  <div class="meta">Prepared by Accenture · April 2026 · For Meridian IT handoff</div>
+</div>
+
+<div class="content">
+
+  <!-- System Diagram -->
+  <div class="section">
+    <div class="section-title">System Overview</div>
+    <div class="diagram">
+
+      <div class="layer">
+        <div class="layer-title">Browser</div>
+        <div class="box highlight">
+          <strong>Vue 3 SPA</strong>
+          <span>Vite · localhost:3000</span>
+        </div>
+        <div class="box">
+          <strong>Vue Router</strong>
+          <span>7 routes, history mode</span>
+        </div>
+        <div class="box">
+          <strong>Composables</strong>
+          <span>useFilters · useI18n · useAuth</span>
+        </div>
+        <div class="box">
+          <strong>axios</strong>
+          <span>HTTP client · api.js</span>
+        </div>
+      </div>
+
+      <div class="arrow-col">
+        <div class="arrow-line"></div>
+        <div class="arrow-label">HTTP/JSON<br>:8001</div>
+        <div class="arrow-line" style="transform:rotate(180deg)"></div>
+      </div>
+
+      <div class="layer">
+        <div class="layer-title">API Server</div>
+        <div class="box highlight">
+          <strong>FastAPI</strong>
+          <span>Python · localhost:8001</span>
+        </div>
+        <div class="box">
+          <strong>Pydantic models</strong>
+          <span>Request/response validation</span>
+        </div>
+        <div class="box">
+          <strong>CORS middleware</strong>
+          <span>allow_origins=["*"]</span>
+        </div>
+        <div class="box">
+          <strong>Filter functions</strong>
+          <span>apply_filters · filter_by_month</span>
+        </div>
+      </div>
+
+      <div class="arrow-col">
+        <div class="arrow-line"></div>
+        <div class="arrow-label">Import<br>at startup</div>
+      </div>
+
+      <div class="layer">
+        <div class="layer-title">Data Layer</div>
+        <div class="box highlight">
+          <strong>mock_data.py</strong>
+          <span>Loads JSON → in-memory</span>
+        </div>
+        <div class="box">
+          <strong>inventory.json</strong>
+          <span>32 items, 3 warehouses</span>
+        </div>
+        <div class="box">
+          <strong>orders.json</strong>
+          <span>Orders with status + value</span>
+        </div>
+        <div class="box">
+          <strong>demand_forecasts.json</strong>
+          <span>Forecasts by SKU + trend</span>
+        </div>
+        <div class="box">
+          <strong>spending.json</strong>
+          <span>Summary + monthly + categories</span>
+        </div>
+        <div class="box">
+          <strong>backlog_items.json</strong>
+          <span>Unfulfilled demand items</span>
+        </div>
+        <div class="box">
+          <strong>purchase_orders.json</strong>
+          <span>PO records (runtime-only)</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Stack -->
+  <div class="section">
+    <div class="section-title">Technology Stack</div>
+    <div class="grid grid-3">
+      <div class="card">
+        <h3><span class="icon icon-blue">⬡</span>Frontend</h3>
+        <table>
+          <tbody>
+            <tr><td><strong>Framework</strong></td><td>Vue 3.4 (Composition API)</td></tr>
+            <tr><td><strong>Bundler</strong></td><td>Vite</td></tr>
+            <tr><td><strong>Router</strong></td><td>Vue Router 4.3</td></tr>
+            <tr><td><strong>HTTP</strong></td><td>axios 1.6</td></tr>
+            <tr><td><strong>i18n</strong></td><td>Custom composable (en + ja)</td></tr>
+            <tr><td><strong>Charts</strong></td><td>Custom SVG / CSS Grid</td></tr>
+            <tr><td><strong>Port</strong></td><td>3000</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3><span class="icon icon-green">⚙</span>Backend</h3>
+        <table>
+          <tbody>
+            <tr><td><strong>Framework</strong></td><td>FastAPI 0.110+</td></tr>
+            <tr><td><strong>Runtime</strong></td><td>Python 3.x + uvicorn</td></tr>
+            <tr><td><strong>Validation</strong></td><td>Pydantic 2.5+</td></tr>
+            <tr><td><strong>CORS</strong></td><td>All origins (dev only)</td></tr>
+            <tr><td><strong>Port</strong></td><td>8001</td></tr>
+            <tr><td><strong>Docs</strong></td><td>localhost:8001/docs</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3><span class="icon icon-amber">◈</span>Data &amp; Testing</h3>
+        <table>
+          <tbody>
+            <tr><td><strong>Storage</strong></td><td>JSON files (no database)</td></tr>
+            <tr><td><strong>Persistence</strong></td><td>None — reloads on restart</td></tr>
+            <tr><td><strong>E2E tests</strong></td><td>Playwright (28 tests)</td></tr>
+            <tr><td><strong>Test runner</strong></td><td><code>npx playwright test</code></td></tr>
+            <tr><td><strong>Package mgr</strong></td><td>npm (frontend) · uv (backend)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- API Endpoints -->
+  <div class="section">
+    <div class="section-title">API Surface</div>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>Method</th><th>Path</th><th>Filters</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/inventory</code></td><td>warehouse, category</td><td>All inventory items</td></tr>
+          <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/inventory/{id}</code></td><td>—</td><td>Single inventory item</td></tr>
+          <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/orders</code></td><td>warehouse, category, status, month</td><td>All orders</td></tr>
+          <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/orders/{id}</code></td><td>—</td><td>Single order</td></tr>
+          <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/demand</code></td><td>—</td><td>Demand forecasts by SKU</td></tr>
+          <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/backlog</code></td><td>—</td><td>Backlog items + PO status flag</td></tr>
+          <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/dashboard/summary</code></td><td>warehouse, category, status, month</td><td>KPI summary stats</td></tr>
+          <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/spending/summary</code></td><td>—</td><td>Spend summary + YoY</td></tr>
+          <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/spending/monthly</code></td><td>—</td><td>Monthly spend breakdown</td></tr>
+          <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/spending/categories</code></td><td>—</td><td>Spend by category</td></tr>
+          <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/spending/transactions</code></td><td>—</td><td>Recent procurement transactions</td></tr>
+          <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/reports/quarterly</code></td><td>warehouse, category</td><td>Quarterly performance rollup</td></tr>
+          <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/reports/monthly-trends</code></td><td>warehouse, category, month</td><td>Month-over-month revenue</td></tr>
+          <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/restocking/recommendations</code></td><td>warehouse, category</td><td>Items below reorder threshold, ranked</td></tr>
+          <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/tasks</code></td><td>—</td><td>In-session task list</td></tr>
+          <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/tasks</code></td><td>—</td><td>Create task</td></tr>
+          <tr><td><span class="badge badge-patch">PATCH</span></td><td><code>/api/tasks/{id}</code></td><td>—</td><td>Toggle task done</td></tr>
+          <tr><td><span class="badge badge-delete">DELETE</span></td><td><code>/api/tasks/{id}</code></td><td>—</td><td>Delete task</td></tr>
+          <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/purchase-orders</code></td><td>—</td><td>Create purchase order</td></tr>
+          <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/purchase-orders/{id}</code></td><td>—</td><td>PO by backlog item ID</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Frontend Structure -->
+  <div class="section">
+    <div class="section-title">Frontend Structure</div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3><span class="icon icon-blue">⬡</span>Views (pages)</h3>
+        <table>
+          <thead><tr><th>Route</th><th>View</th></tr></thead>
+          <tbody>
+            <tr><td><code>/</code></td><td>Dashboard.vue — KPI summary</td></tr>
+            <tr><td><code>/inventory</code></td><td>Inventory.vue — stock table</td></tr>
+            <tr><td><code>/orders</code></td><td>Orders.vue — order list + detail</td></tr>
+            <tr><td><code>/spending</code></td><td>Spending.vue — finance view</td></tr>
+            <tr><td><code>/demand</code></td><td>Demand.vue — forecast table</td></tr>
+            <tr><td><code>/reports</code></td><td>Reports.vue — charts + tables</td></tr>
+            <tr><td><code>/restocking</code></td><td>Restocking.vue — PO recommendations</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3><span class="icon icon-purple">◎</span>Shared Components &amp; Composables</h3>
+        <table>
+          <thead><tr><th>File</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>FilterBar.vue</code></td><td>Global filter bar (all 4 filters)</td></tr>
+            <tr><td><code>LanguageSwitcher.vue</code></td><td>EN / JA locale toggle</td></tr>
+            <tr><td><code>ProfileMenu.vue</code></td><td>User profile + tasks trigger</td></tr>
+            <tr><td><code>TasksModal.vue</code></td><td>In-session task list UI</td></tr>
+            <tr><td><code>useFilters.js</code></td><td>Singleton filter state (shared across all views)</td></tr>
+            <tr><td><code>useI18n.js</code></td><td>Translation + locale + currency</td></tr>
+            <tr><td><code>useAuth.js</code></td><td>Auth stub (not yet implemented)</td></tr>
+            <tr><td><code>api.js</code></td><td>Centralised axios API client</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data Flow -->
+  <div class="section">
+    <div class="section-title">Data Flow</div>
+    <div class="card">
+      <table>
+        <thead><tr><th>Step</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Server startup</strong></td>
+            <td><code>mock_data.py</code> reads all JSON files in <code>server/data/</code> into in-memory Python lists/dicts. No database involved.</td>
+          </tr>
+          <tr>
+            <td><strong>2. User changes filter</strong></td>
+            <td><code>FilterBar.vue</code> writes to shared refs in <code>useFilters.js</code> (singleton — same instance across all components).</td>
+          </tr>
+          <tr>
+            <td><strong>3. View reacts</strong></td>
+            <td>Each view <code>watch()</code>es the filter refs. On change it calls <code>getCurrentFilters()</code> to build a params object, then calls the relevant <code>api.js</code> method.</td>
+          </tr>
+          <tr>
+            <td><strong>4. API call</strong></td>
+            <td><code>api.js</code> converts the params to <code>URLSearchParams</code> and makes an axios GET to <code>http://localhost:8001/api/…</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>5. Server filters</strong></td>
+            <td>FastAPI reads query params, calls <code>apply_filters()</code> and/or <code>filter_by_month()</code> on the in-memory data, validates through Pydantic, and returns JSON.</td>
+          </tr>
+          <tr>
+            <td><strong>6. Vue renders</strong></td>
+            <td>Component updates its <code>ref()</code> with the response. Computed properties re-evaluate. Template re-renders reactively.</td>
+          </tr>
+          <tr>
+            <td><strong>7. No persistence</strong></td>
+            <td>All data resets on server restart. The only exception is <code>purchase_orders</code> which accumulates in-memory via POST but is not written back to disk.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Technical Debt -->
+  <div class="section">
+    <div class="section-title">Technical Debt Register</div>
+    <div class="card">
+      <div class="debt-item">
+        <div class="debt-sev sev-high">HIGH</div>
+        <div class="debt-desc">
+          <strong>No database</strong> — all data is loaded from JSON files at startup and lives in memory. Any server restart resets runtime state (purchase orders, tasks). Not viable for multi-user production use.
+          <div class="debt-fixed">Remediation: Replace mock_data.py with a proper database (PostgreSQL recommended). Pydantic models are already in place and map cleanly.</div>
+        </div>
+      </div>
+      <div class="debt-item">
+        <div class="debt-sev sev-high">HIGH</div>
+        <div class="debt-desc">
+          <strong>No authentication</strong> — <code>useAuth.js</code> exists as a stub but is not implemented. All API endpoints are publicly accessible. CORS is set to <code>allow_origins=["*"]</code>.
+          <div class="debt-fixed">Remediation: Implement auth (JWT or session-based). Restrict CORS to known origins before any external deployment.</div>
+        </div>
+      </div>
+      <div class="debt-item">
+        <div class="debt-sev sev-medium">MED</div>
+        <div class="debt-desc">
+          <strong>Incomplete Vue 3 migration</strong> — most views use Composition API but some components still use Options API (the previous vendor left this mid-migration).
+          <div class="debt-fixed">Remediation: Migrate remaining Options API components to Composition API for consistency.</div>
+        </div>
+      </div>
+      <div class="debt-item">
+        <div class="debt-sev sev-medium">MED</div>
+        <div class="debt-desc">
+          <strong>Partial i18n coverage</strong> — English and Japanese locales exist for navigation and core views. Several secondary views and all modal content remain English-only.
+          <div class="debt-fixed">Remediation: Audit all hardcoded strings; extend locale files. Tokyo staff impact is highest priority (ja locale).</div>
+        </div>
+      </div>
+      <div class="debt-item">
+        <div class="debt-sev sev-low">LOW</div>
+        <div class="debt-desc">
+          <strong>No CI pipeline</strong> — Playwright tests exist and pass locally but are not wired to any CI system. Changes can ship without the test suite running.
+          <div class="debt-fix">Remediation: Add a GitHub Actions workflow (or equivalent) that runs <code>npx playwright test</code> on every PR.</div>
+        </div>
+      </div>
+      <div class="debt-item">
+        <div class="debt-sev sev-low">LOW</div>
+        <div class="debt-desc">
+          <strong>Hardcoded localhost URLs</strong> — <code>api.js</code> points to <code>http://localhost:8001</code>. Deploying to any environment requires a manual edit.
+          <div class="debt-fixed">Remediation: Replace with a Vite environment variable (<code>VITE_API_URL</code>) so environments are configured at build time, not in source.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- How to run -->
+  <div class="section">
+    <div class="section-title">Running the System</div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3><span class="icon icon-green">▶</span>Starting the servers</h3>
+        <table>
+          <tbody>
+            <tr><td><strong>Both at once</strong></td><td><code>./scripts/start.sh</code></td></tr>
+            <tr><td><strong>Backend only</strong></td><td><code>cd server &amp;&amp; uv run python main.py</code></td></tr>
+            <tr><td><strong>Frontend only</strong></td><td><code>cd client &amp;&amp; npm run dev</code></td></tr>
+            <tr><td><strong>API docs</strong></td><td><code>http://localhost:8001/docs</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3><span class="icon icon-purple">✓</span>Running tests</h3>
+        <table>
+          <tbody>
+            <tr><td><strong>Full E2E suite</strong></td><td><code>npx playwright test</code></td></tr>
+            <tr><td><strong>Single file</strong></td><td><code>npx playwright test tests/e2e/reports.spec.js</code></td></tr>
+            <tr><td><strong>With UI</strong></td><td><code>npx playwright test --ui</code></td></tr>
+            <tr><td><strong>Prerequisite</strong></td><td>Both servers must be running on ports 3000 and 8001</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

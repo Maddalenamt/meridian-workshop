@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accenture × Meridian Components — Capabilities Presentation</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0a0f1a;
+    color: #e2e8f0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .deck {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 64px 80px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    opacity: 0;
+    transform: translateX(40px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    pointer-events: none;
+  }
+
+  .slide.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: all;
+  }
+
+  .slide.exit {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+
+  /* Accent line */
+  .slide::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+  }
+
+  /* Slide types */
+  .slide-title { background: #0f172a; }
+  .slide-content { background: #0f172a; }
+  .slide-highlight { background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%); }
+  .slide-close { background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%); }
+
+  .label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #3b82f6;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-size: 52px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #f8fafc;
+    margin-bottom: 24px;
+  }
+
+  h2 {
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #f8fafc;
+    margin-bottom: 20px;
+  }
+
+  h3 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #93c5fd;
+    margin-bottom: 8px;
+  }
+
+  .subtitle {
+    font-size: 20px;
+    color: #94a3b8;
+    line-height: 1.5;
+    max-width: 640px;
+  }
+
+  .meta {
+    margin-top: 48px;
+    font-size: 13px;
+    color: #64748b;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 8px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+    margin-top: 8px;
+  }
+
+  .card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 24px;
+  }
+
+  .card p {
+    font-size: 14px;
+    color: #94a3b8;
+    line-height: 1.6;
+    margin-top: 6px;
+  }
+
+  .card .num {
+    font-size: 32px;
+    font-weight: 700;
+    color: #3b82f6;
+    margin-bottom: 4px;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .pill-blue { background: rgba(59,130,246,0.15); color: #93c5fd; }
+  .pill-purple { background: rgba(139,92,246,0.15); color: #c4b5fd; }
+  .pill-green { background: rgba(34,197,94,0.15); color: #86efac; }
+  .pill-amber { background: rgba(245,158,11,0.15); color: #fcd34d; }
+
+  .req-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .req-row:last-child { border-bottom: none; }
+
+  .req-badge {
+    min-width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: rgba(59,130,246,0.2);
+    color: #93c5fd;
+    font-weight: 700;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .req-badge.desired {
+    background: rgba(139,92,246,0.2);
+    color: #c4b5fd;
+  }
+
+  .req-title { font-weight: 600; font-size: 15px; color: #f1f5f9; }
+  .req-desc { font-size: 13px; color: #94a3b8; margin-top: 2px; line-height: 1.5; }
+
+  .timeline-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-top: 24px;
+  }
+
+  .phase-block {
+    flex: 1;
+    padding: 16px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    text-align: center;
+    position: relative;
+  }
+
+  .phase-block .phase-label { font-weight: 700; font-size: 13px; color: #f1f5f9; }
+  .phase-block .phase-dates { color: #94a3b8; font-size: 11px; margin-top: 2px; }
+  .phase-block .phase-item { color: #cbd5e1; margin-top: 6px; font-size: 11px; line-height: 1.4; }
+
+  .ph0 { background: rgba(100,116,139,0.2); }
+  .ph1 { background: rgba(59,130,246,0.2); }
+  .ph2 { background: rgba(139,92,246,0.2); }
+  .ph3 { background: rgba(16,185,129,0.2); }
+  .ph4 { background: rgba(245,158,11,0.15); }
+
+  .arrow {
+    color: #334155;
+    font-size: 20px;
+    padding: 0 4px;
+  }
+
+  .big-stat {
+    font-size: 64px;
+    font-weight: 800;
+    color: #3b82f6;
+    line-height: 1;
+  }
+
+  .quote {
+    font-size: 20px;
+    font-style: italic;
+    color: #cbd5e1;
+    line-height: 1.6;
+    border-left: 3px solid #3b82f6;
+    padding-left: 24px;
+    max-width: 700px;
+  }
+
+  .price-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    font-size: 14px;
+  }
+  .price-row:last-child { border-bottom: none; font-weight: 700; font-size: 16px; color: #f1f5f9; }
+  .price-row .phase-name { color: #cbd5e1; }
+  .price-row .amount { color: #93c5fd; font-weight: 600; }
+  .price-row.total .amount { color: #34d399; font-size: 22px; }
+
+  ul.check {
+    list-style: none;
+    margin-top: 8px;
+  }
+  ul.check li {
+    font-size: 14px;
+    color: #94a3b8;
+    padding: 5px 0;
+    padding-left: 24px;
+    position: relative;
+    line-height: 1.5;
+  }
+  ul.check li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    color: #34d399;
+    font-weight: 700;
+  }
+
+  /* Nav */
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 80px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    background: #0a0f1a;
+  }
+
+  .nav-dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #334155;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .dot.active { background: #3b82f6; transform: scale(1.4); }
+
+  .nav-buttons { display: flex; gap: 12px; }
+
+  button {
+    padding: 8px 20px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.04);
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  button:hover { background: rgba(255,255,255,0.08); color: #f1f5f9; }
+  button:disabled { opacity: 0.3; cursor: default; }
+  button.primary {
+    background: #3b82f6;
+    border-color: #3b82f6;
+    color: #fff;
+  }
+  button.primary:hover { background: #2563eb; }
+
+  .slide-counter {
+    font-size: 12px;
+    color: #475569;
+    min-width: 60px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- Slide 1: Title -->
+  <div class="slide slide-title active" id="slide-0">
+    <div class="label">Capabilities Presentation · RFP #MC-2026-0417</div>
+    <h1>Modernizing Meridian's Inventory Dashboard</h1>
+    <p class="subtitle">A fixed-fee, eight-week engagement to close the gaps, establish test coverage, and ship the Restocking capability your operations team has been waiting for.</p>
+    <div class="meta">
+      Accenture &nbsp;·&nbsp; April 28, 2026 &nbsp;·&nbsp; Submitted to J. Okafor, Director of Procurement
+    </div>
+  </div>
+
+  <!-- Slide 2: The Situation -->
+  <div class="slide slide-content" id="slide-1">
+    <div class="label">The Situation</div>
+    <h2>A capable system. An incomplete delivery.</h2>
+    <div class="grid-3" style="margin-top: 32px;">
+      <div class="card">
+        <div class="num">8+</div>
+        <h3>Known defects</h3>
+        <p>In the Reports module alone — unresolved at contract end, blocking your operations team daily.</p>
+      </div>
+      <div class="card">
+        <div class="num">0</div>
+        <h3>Automated tests</h3>
+        <p>No test coverage means IT cannot safely approve changes. Every fix carries unquantifiable risk.</p>
+      </div>
+      <div class="card">
+        <div class="num">12</div>
+        <h3>Tokyo staff</h3>
+        <p>Operating in English-only views since the warehouse opened in 2023. The i18n work was never started.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 3: What Meridian Needs -->
+  <div class="slide slide-content" id="slide-2">
+    <div class="label">Scope of Work</div>
+    <h2>Four required. Three desired.</h2>
+    <div style="margin-top: 24px;">
+      <div class="req-row">
+        <div class="req-badge">R1</div>
+        <div><div class="req-title">Reports Module Remediation</div><div class="req-desc">Audit and resolve all defects — filter behavior, i18n gaps, API inconsistencies. Full audit in scope, not just the known list.</div></div>
+      </div>
+      <div class="req-row">
+        <div class="req-badge">R2</div>
+        <div><div class="req-title">Restocking Recommendations</div><div class="req-desc">New view: purchase order recommendations based on stock levels, demand forecast, and an operator-supplied budget ceiling.</div></div>
+      </div>
+      <div class="req-row">
+        <div class="req-badge">R3</div>
+        <div><div class="req-title">Automated Browser Testing</div><div class="req-desc">Playwright end-to-end coverage across all four modules. IT's approval gate, reopened.</div></div>
+      </div>
+      <div class="req-row">
+        <div class="req-badge">R4</div>
+        <div><div class="req-title">Architecture Documentation</div><div class="req-desc">Current-state overview suitable for IT handoff. Delivered in week one.</div></div>
+      </div>
+      <div class="req-row">
+        <div class="req-badge desired">D1–3</div>
+        <div><div class="req-title">UI Refresh · i18n · Dark Mode</div><div class="req-desc">Desired items — scoped as a final phase, delivered after required work is complete and within budget.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 4: Our Insight -->
+  <div class="slide slide-highlight" id="slide-3">
+    <div class="label">Key Insight</div>
+    <div class="quote" style="margin-bottom: 40px;">
+      "The test coverage problem is not one item on a list of four. It is the precondition for every other item on the list."
+    </div>
+    <p class="subtitle">IT's approval gate is closed. That means every fix we make to Reports, every line of Restocking code we ship — none of it can go live until R3 exists. We sequence tests first, deliberately, so the gate opens before we need it.</p>
+  </div>
+
+  <!-- Slide 5: Our Approach -->
+  <div class="slide slide-content" id="slide-4">
+    <div class="label">Technical Approach</div>
+    <h2>Sequenced around your actual risk.</h2>
+    <div class="grid-2" style="margin-top: 24px;">
+      <div class="card">
+        <div class="pill pill-blue">Phase 1 — Week 2</div>
+        <h3>Test baseline first</h3>
+        <p>Playwright suite scaffolded before any application code is touched. Failing tests on known defects are expected — and useful. IT reviews and confirms the gate is open.</p>
+      </div>
+      <div class="card">
+        <div class="pill pill-purple">Phase 2 — Weeks 3–4</div>
+        <h3>Reports remediation</h3>
+        <p>Full independent audit using Meridian's partial issue list as a floor. Every fix is accompanied by a regression test. Tanaka's team performs UAT before R1 closes.</p>
+      </div>
+      <div class="card">
+        <div class="pill pill-green">Phase 3 — Weeks 5–6</div>
+        <h3>Restocking view</h3>
+        <p>Built in Vue 3 (Composition API) using existing demand and inventory endpoints. Budget ceiling is operator-supplied. End-to-end Playwright tests included.</p>
+      </div>
+      <div class="card">
+        <div class="pill pill-amber">Phase 4 — Weeks 7–8</div>
+        <h3>Desired items</h3>
+        <p>UI refresh, i18n extension (Japanese locale first), dark mode. Delivered only after R1–R4 are complete. If not reached, a prioritized backlog is delivered at no cost.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 6: Architecture Review -->
+  <div class="slide slide-content" id="slide-5">
+    <div class="label">R4 — Architecture Documentation</div>
+    <h2>We start by understanding what we inherited.</h2>
+    <div style="margin-top: 32px;" class="grid-2">
+      <div>
+        <h3>What we know from the handoff notes</h3>
+        <ul class="check" style="margin-top: 12px;">
+          <li>Vue 3 + Composition API frontend (Vite, port 3000)</li>
+          <li>Python FastAPI backend (port 8001)</li>
+          <li>JSON file-based data layer — no database</li>
+          <li>Incomplete Vue 3 migration — some views still on Options API</li>
+          <li>No i18n infrastructure despite Tokyo opening in 2023</li>
+        </ul>
+      </div>
+      <div>
+        <h3>What we'll deliver by end of week one</h3>
+        <ul class="check" style="margin-top: 12px;">
+          <li>Full architecture overview (HTML, no special tooling required)</li>
+          <li>API surface map with data flow documentation</li>
+          <li>Key dependencies and version inventory</li>
+          <li>Technical debt register with remediation priorities</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 7: Restocking Detail -->
+  <div class="slide slide-content" id="slide-6">
+    <div class="label">R2 — Restocking Recommendations</div>
+    <h2>The feature Tanaka's team has been waiting for.</h2>
+    <div class="grid-2" style="margin-top: 32px;">
+      <div class="card">
+        <h3>How it works</h3>
+        <p>Pulls from existing <code style="color:#93c5fd">/api/demand</code> and <code style="color:#93c5fd">/api/inventory</code> endpoints. Items furthest below reorder threshold, weighted by demand velocity, are surfaced first. Budget ceiling constrains total recommended spend.</p>
+      </div>
+      <div class="card">
+        <h3>What operators see</h3>
+        <p>A new dashboard view with: an input for budget ceiling, a ranked list of recommended purchase orders, and warehouse filter (San Francisco, London, Tokyo). No new dependencies introduced without IT approval.</p>
+      </div>
+      <div class="card">
+        <h3>Built right</h3>
+        <p>Vue 3 Composition API, consistent with the existing codebase. End-to-end Playwright tests included. UAT with Tanaka's team before sign-off.</p>
+      </div>
+      <div class="card">
+        <h3>One assumption</h3>
+        <p>Reorder threshold data must exist in the system or be defined with Tanaka's team in Phase 0. We've flagged this explicitly — it will be resolved before development begins.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 8: Timeline -->
+  <div class="slide slide-content" id="slide-7">
+    <div class="label">Timeline</div>
+    <h2>Eight weeks. June 30 go-live.</h2>
+    <div class="timeline-row">
+      <div class="phase-block ph0">
+        <div class="phase-label">Phase 0</div>
+        <div class="phase-dates">May 19–23</div>
+        <div class="phase-item">Kickoff<br>Arch doc<br>Issue list</div>
+      </div>
+      <div class="arrow">›</div>
+      <div class="phase-block ph1">
+        <div class="phase-label">Phase 1</div>
+        <div class="phase-dates">May 26–30</div>
+        <div class="phase-item">Playwright<br>test baseline<br>IT gate opens</div>
+      </div>
+      <div class="arrow">›</div>
+      <div class="phase-block ph2">
+        <div class="phase-label">Phase 2</div>
+        <div class="phase-dates">June 2–13</div>
+        <div class="phase-item">Reports<br>remediation<br>+ UAT</div>
+      </div>
+      <div class="arrow">›</div>
+      <div class="phase-block ph3">
+        <div class="phase-label">Phase 3</div>
+        <div class="phase-dates">June 16–27</div>
+        <div class="phase-item">Restocking<br>view<br>+ UAT</div>
+      </div>
+      <div class="arrow">›</div>
+      <div class="phase-block ph4">
+        <div class="phase-label">Phase 4</div>
+        <div class="phase-dates">June 23–30</div>
+        <div class="phase-item">D1–D3<br>Go-live<br>Handoff</div>
+      </div>
+    </div>
+    <div style="margin-top: 32px;" class="grid-3">
+      <div class="card">
+        <h3>Milestone gates</h3>
+        <p>Each phase has a defined acceptance milestone. We don't move forward until the prior phase is signed off.</p>
+      </div>
+      <div class="card">
+        <h3>UAT included</h3>
+        <p>Two review cycles per phase with Tanaka's team. No schedule surprises from UAT friction.</p>
+      </div>
+      <div class="card">
+        <h3>IT unblocked by week 2</h3>
+        <p>Test baseline delivered before any application changes. IT's approval gate reopens at the Phase 1 milestone.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 9: Pricing -->
+  <div class="slide slide-content" id="slide-8">
+    <div class="label">Pricing</div>
+    <h2>Fixed-fee. Milestone-based. No surprises.</h2>
+    <div style="margin-top: 32px; max-width: 560px;">
+      <div class="price-row">
+        <span class="phase-name">Phase 0 — Kickoff & Architecture Review</span>
+        <span class="amount">$6,000</span>
+      </div>
+      <div class="price-row">
+        <span class="phase-name">Phase 1 — Test Baseline</span>
+        <span class="amount">$7,500</span>
+      </div>
+      <div class="price-row">
+        <span class="phase-name">Phase 2 — Reports Remediation</span>
+        <span class="amount">$14,000</span>
+      </div>
+      <div class="price-row">
+        <span class="phase-name">Phase 3 — Restocking View</span>
+        <span class="amount">$14,000</span>
+      </div>
+      <div class="price-row">
+        <span class="phase-name">Phase 4 — Desired Items (D1–D3)</span>
+        <span class="amount">$7,000</span>
+      </div>
+      <div class="price-row total">
+        <span>Total (not-to-exceed)</span>
+        <span class="amount">$48,500</span>
+      </div>
+    </div>
+    <p style="margin-top: 24px; font-size: 13px; color: #64748b;">Payments tied to milestone acceptance — 25% at contract, 25% at Phase 1, 25% at Phase 2, 25% at final delivery. Net 30.</p>
+  </div>
+
+  <!-- Slide 10: Relevant Experience -->
+  <div class="slide slide-content" id="slide-9">
+    <div class="label">Relevant Experience</div>
+    <h2>We've done this before. Three times.</h2>
+    <div class="grid-3" style="margin-top: 24px;">
+      <div class="card">
+        <div class="pill pill-blue">Q3 2025</div>
+        <h3>Halcyon Industrial</h3>
+        <p>Inherited a Vue/Python dashboard mid-engagement — no tests, undocumented defects. Full audit, Playwright suite across six modules, all defects resolved. IT change approval reinstated within 30 days.</p>
+      </div>
+      <div class="card">
+        <div class="pill pill-green">Q1 2025</div>
+        <h3>Tetra Logistics</h3>
+        <p>Delivered a purchase recommendation engine — stock levels, demand velocity, configurable budget ceiling. The same capability pattern as Meridian's Restocking requirement. Used daily across three regional warehouses.</p>
+      </div>
+      <div class="card">
+        <div class="pill pill-purple">Q4 2024</div>
+        <h3>Orinoco Parts</h3>
+        <p>Extended i18n to all operational views (Japanese locale first) following a Japan warehouse expansion. Also delivered UI modernization and dark mode for low-light floor stations — directly comparable to D1–D3.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 11: Why Us -->
+  <div class="slide slide-highlight" id="slide-10">
+    <div class="label">Why Accenture</div>
+    <h2>We're not proposing a generic playbook.</h2>
+    <div class="grid-2" style="margin-top: 32px;">
+      <div>
+        <ul class="check">
+          <li style="font-size: 16px; color: #cbd5e1; padding: 10px 0 10px 28px;">We've inherited incomplete vendor work before — we know how to audit fast and fix without breaking what works</li>
+          <li style="font-size: 16px; color: #cbd5e1; padding: 10px 0 10px 28px;">We've built the exact Restocking pattern Meridian needs, at comparable scale, for a logistics client</li>
+          <li style="font-size: 16px; color: #cbd5e1; padding: 10px 0 10px 28px;">We sequence tests first — not as a checkbox, but because that's the only way the rest of the engagement can succeed</li>
+          <li style="font-size: 16px; color: #cbd5e1; padding: 10px 0 10px 28px;">Fixed-fee, milestone-based — Okafor gets price predictability; Tanaka gets a team that ships</li>
+        </ul>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <div class="card">
+          <div class="num" style="font-size: 24px;">8 weeks</div>
+          <p>From kickoff to go-live — June 30 is achievable</p>
+        </div>
+        <div class="card">
+          <div class="num" style="font-size: 24px;">$48,500</div>
+          <p>Fixed fee, not-to-exceed — no billing surprises</p>
+        </div>
+        <div class="card">
+          <div class="num" style="font-size: 24px;">3 clients</div>
+          <p>With directly comparable scope, delivered on time</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide 12: Close -->
+  <div class="slide slide-close" id="slide-11">
+    <div class="label">Next Steps</div>
+    <h1>Let's close the gaps.</h1>
+    <p class="subtitle">We're ready to start the week of May 19. We have one ask before then: share the partial Reports issue list at kickoff so we can hit the ground running on R1.</p>
+    <div class="grid-3" style="margin-top: 48px;">
+      <div class="card">
+        <h3>By April 28</h3>
+        <p>Clarifying questions submitted to procurement@meridiancomponents.example</p>
+      </div>
+      <div class="card">
+        <h3>By May 8</h3>
+        <p>Full proposal submitted. Ready to present to shortlisted vendors.</p>
+      </div>
+      <div class="card">
+        <h3>Week of May 19</h3>
+        <p>Engagement kickoff. Architecture doc delivered by Friday.</p>
+      </div>
+    </div>
+    <div class="meta" style="margin-top: 48px;">
+      Accenture &nbsp;·&nbsp; maddalena.trunfio@accenture.com
+    </div>
+  </div>
+
+</div>
+
+<!-- Navigation -->
+<div class="nav">
+  <div class="nav-dots" id="dots"></div>
+  <div class="slide-counter" id="counter">1 / 12</div>
+  <div class="nav-buttons">
+    <button id="prev" onclick="navigate(-1)" disabled>← Prev</button>
+    <button id="next" class="primary" onclick="navigate(1)">Next →</button>
+  </div>
+</div>
+
+<script>
+  const total = 12;
+  let current = 0;
+  let animating = false;
+
+  const dotsEl = document.getElementById('dots');
+  const counterEl = document.getElementById('counter');
+  const prevBtn = document.getElementById('prev');
+  const nextBtn = document.getElementById('next');
+
+  // Build dots
+  for (let i = 0; i < total; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => goTo(i);
+    dotsEl.appendChild(d);
+  }
+
+  function navigate(dir) {
+    goTo(current + dir);
+  }
+
+  function goTo(idx) {
+    if (animating || idx === current || idx < 0 || idx >= total) return;
+    animating = true;
+
+    const prev = document.getElementById('slide-' + current);
+    const next = document.getElementById('slide-' + idx);
+
+    prev.classList.add('exit');
+    setTimeout(() => {
+      prev.classList.remove('active', 'exit');
+      next.classList.add('active');
+      animating = false;
+    }, 350);
+
+    current = idx;
+    update();
+  }
+
+  function update() {
+    counterEl.textContent = (current + 1) + ' / ' + total;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+    if (current === total - 1) nextBtn.classList.remove('primary');
+    else nextBtn.classList.add('primary');
+    document.querySelectorAll('.dot').forEach((d, i) => {
+      d.classList.toggle('active', i === current);
+    });
+  }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') navigate(1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') navigate(-1);
+  });
+</script>
+</body>
+</html>
